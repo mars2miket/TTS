@@ -1,20 +1,26 @@
 // Bump CACHE when you want to force-refresh all cached files.
-var CACHE = 'vault-recall-v1.9';
+var CACHE = 'vault-recall-v1.2.4';
 var FILES = [
   './', 'index.html', 'manifest.json',
   'styles/components.css', 'styles/layout.css', 'styles/qbank.css',
   'styles/reset.css',  'styles/responsive.css', 'styles/tokens.css',
 
   'js/locales/en.js', 'js/locales/vi.js', 'js/locales/fr.js',
-  'js/analytics.js', 'js/duplicates.js', 'js/exam.js', 
+  'js/analytics.js', 'js/duplicates.js', 'js/exam.js',
   'js/grid.js', 'js/i18n.js', 'js/lists.js',
-  'js/main.js', 'js/modal.js', 'js/nav.js', 
-  'js/notes.js', 'js/onboarding.js', 'js/qbank.js', 
-  'js/sorting.js', 'js/speech-controls.js', 'js/speech-core.js', 
+  'js/main.js', 'js/modal.js', 'js/nav.js',
+  'js/notes.js', 'js/onboarding.js', 'js/qbank.js',
+  'js/sorting.js', 'js/speech-controls.js', 'js/speech-core.js',
   'js/speech-engine.js', 'js/speech-popups.js', 'js/speech-voices.js',
-  'js/state.js', 'js/storage.js', 'js/workspace.js', 
-  'AI.csv', 'Business_Analysis.csv', 'Electric_Utility.csv'
-  'icons/icon-192.png', 'icons/icon-512.png'
+  'js/state.js', 'js/storage.js', 'js/workspace.js',
+
+  'js/supabase-client.js', 'js/cloud-sync.js', 'js/consent.js',
+  
+  'banks/AI.csv', 'banks/Business_Disciplines.csv', 'banks/Electric_Utility.csv',
+  'banks/Cybersecurity.csv', 'banks/Prosci.csv', 'banks/PMP_2021.csv',
+
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
+  'icons/apple-touch-icon.png', 'icons/favicon-32.png', 'icons/favicon-16.png'
 ];
 
 self.addEventListener('install', function (e) {
@@ -33,25 +39,34 @@ self.addEventListener('activate', function (e) {
 // Serve from cache, refresh in the background (updates appear on next load)
 self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET') return;
-  
-  // Question banks: network first so new questions arrive, cache as offline fallback
-  if (new URL(e.request.url).pathname.indexOf('Electric_Utility') !== -1) {
-    e.respondWith(fetch(e.request).then(function (res) {
-      var copy = res.clone();
-      caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
-      return res;
-    }).catch(function () { return caches.match(e.request); }));
+
+  // Supabase API/auth requests: always go straight to network, never cache.
+  if (e.request.url.indexOf('.supabase.co') !== -1) {
+    e.respondWith(fetch(e.request));
     return;
   }
-  
-  e.respondWith(caches.match(e.request).then(function (hit) {
-    var net = fetch(e.request).then(function (res) {
+
+  // Question banks: network first so new questions arrive, cache as offline fallback
+  if (new URL(e.request.url).pathname.indexOf('/banks/') !== -1) {
+    e.respondWith(fetch(e.request).then(function (res) {
       if (res && res.ok) {
         var copy = res.clone();
         caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
       }
       return res;
-    }).catch(function () { return hit; });
-    return hit || net;
+    }).catch(function () { return caches.match(e.request); }));
+    return;
+  }
+
+  // Cache only: files refresh when CACHE version bumps, not on every load.
+  e.respondWith(caches.match(e.request).then(function (hit) {
+    if (hit) return hit;
+    return fetch(e.request).then(function (res) {
+      if (res && res.ok) {
+        var copy = res.clone();
+        caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
+      }
+      return res;
+    });
   }));
 });

@@ -34,8 +34,13 @@
       importInput.addEventListener('change', onImport);
     }
 
-    // Bootstrap: ensure at least one list exists on first load
+    // Bootstrap: ensure at least one list exists on first load (skip while cloud hydration is pending)
     var st = window.getState();
+    var savedActiveList = window.storage.get('activeList', null);
+    if (document.documentElement.classList.contains('cloud-loading')) {
+      // Cloud hydration will populate lists and restore __bootActiveList
+    } else
+
     if (Object.keys(st.lists || {}).length === 0) {
       var defaultIdentifier = '__DEFAULT_LIST__';
       var seeded = {};
@@ -45,6 +50,13 @@
         activeList: defaultIdentifier,
         rows: [{ a: '', b: '' }]
       });
+    } else if (savedActiveList && savedActiveList in st.lists) {
+      if (st.activeList !== savedActiveList) {
+        window.setState({
+          activeList: savedActiveList,
+          rows: parseList(st.lists[savedActiveList])
+        });
+      }
     } else if (!st.activeList || !(st.activeList in st.lists)) {
       var first = Object.keys(st.lists)[0];
       window.setState({
@@ -222,6 +234,11 @@
       return;
     }
 
+    // Determine delimiter from the file extension. CSV uses commas; everything
+    // else (.txt/.tsv/.md) is treated as tab-delimited, matching serializeGrid.
+    var ext = (file.name.match(/\.([^.]+)$/) || [])[1] || '';
+    var delim = /^csv$/i.test(ext) ? ',' : '\t';
+
     var reader = new FileReader();
     reader.onload = function (ev) {
       var raw = String(ev.target.result || '').replace(/\r\n/g, '\n');
@@ -233,7 +250,7 @@
       if (viewMode === 'notes') {
         importAsNote(baseName, raw);
       } else {
-        importAsList(baseName, raw);
+        importAsList(baseName, raw, delim);
       }
 
       importInput.value = '';
@@ -242,7 +259,7 @@
     reader.readAsText(file);
   }
 
-  function importAsList(baseName, raw) {
+  function importAsList(baseName, raw, delim) {
     var name = baseName;
     var n = 2;
     var state = window.getState();
@@ -257,7 +274,7 @@
     window.setState({
       lists: lists,
       activeList: name,
-      rows: parseList(lists[name])
+      rows: parseList(lists[name], delim)
     });
     if (typeof window.__gridRerender__ === 'function') window.__gridRerender__();
   }
@@ -289,10 +306,11 @@
     }).join('\n');
   }
 
-  function parseList(text) {
+  function parseList(text, delim) {
+    delim = delim || '\t';
     if (!text) return [{ a: '', b: '' }];
     var rows = text.replace(/\r\n/g, '\n').split('\n').map(function (line) {
-      var cols = line.split('\t');
+      var cols = line.split(delim);
       return { a: cols[0] || '', b: cols[1] || '' };
     });
     if (rows.length === 0) rows.push({ a: '', b: '' });
