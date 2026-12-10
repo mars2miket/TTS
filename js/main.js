@@ -131,24 +131,113 @@
 })();
 // UI refresh wiring: top-bar help (?) and Insights tab.
 (function () {
-  var helpBtn = document.getElementById('help-toggle');
-  if (helpBtn) {
-    helpBtn.addEventListener('click', function () {
-      var hint = document.getElementById('onboarding-hint');
-      if (hint) {
-        hint.classList.toggle('force-show');
-        hint.classList.remove('exam-hidden');
-        if (hint.classList.contains('force-show')) {
-          hint.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }
-      }
-    });
-  }
+var helpBtn = document.getElementById('help-toggle');
+if (helpBtn) {
+  helpBtn.addEventListener('click', function () {
+    localStorage.removeItem('vault-recall:hintDismissed');
+    var hint = document.getElementById('onboarding-hint');
+    if (!hint) { location.reload(); return; }
+    var studyBtn = document.querySelector('.seg-btn[data-mode="study"]');
+    if (studyBtn) studyBtn.click();
+    hint.classList.add('force-show');
+    hint.classList.remove('exam-hidden');
+    hint.style.display = 'block';
+    hint.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+}
   document.querySelectorAll('.seg-btn[data-mode="analytics"]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       document.querySelectorAll('.seg-btn').forEach(function (b) { b.classList.remove('active'); });
       btn.classList.add('active');
       if (window.setState) window.setState({ viewMode: 'analytics' });
     });
+  });
+})();
+
+// Branches 1–3 wiring: password eye toggle + settings modal.
+// The moved buttons keep their original IDs, so their existing handlers
+// (nav.js / cloud-sync.js) keep working; this block only adds the new
+// show/hide and open/close behavior around them.
+(function () {
+  'use strict';
+
+  // ─── Password visibility toggle ───────────────────────────────────────
+  var passwordInput = document.getElementById('cloud-password');
+  var eyeBtn = document.getElementById('cloud-password-eye');
+  var loginForm = document.getElementById('cloud-login-form');
+  var loginCancel = document.getElementById('cloud-login-cancel');
+
+  function setPasswordVisible(visible) {
+    if (!passwordInput || !eyeBtn) return;
+    passwordInput.type = visible ? 'text' : 'password';
+    eyeBtn.setAttribute('aria-pressed', visible ? 'true' : 'false');
+    eyeBtn.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
+  }
+
+  if (passwordInput && eyeBtn) {
+    eyeBtn.addEventListener('click', function () {
+      setPasswordVisible(passwordInput.type === 'password');
+      passwordInput.focus();
+    });
+  }
+  // Never leave the password readable after a submit attempt or a cancel.
+  if (loginForm) {
+    loginForm.addEventListener('submit', function () { setPasswordVisible(false); });
+  }
+  if (loginCancel) {
+    loginCancel.addEventListener('click', function () { setPasswordVisible(false); });
+  }
+
+  // ─── Settings modal ───────────────────────────────────────────────────
+  var settingsBtn = document.getElementById('settings-toggle');
+  var settingsModal = document.getElementById('settings-modal');
+  var settingsCancel = document.getElementById('settings-cancel');
+
+  function openSettings() {
+    if (!settingsModal) return;
+    settingsModal.classList.add('visible');
+    settingsModal.setAttribute('aria-hidden', 'false');
+    if (settingsBtn) settingsBtn.setAttribute('aria-expanded', 'true');
+    if (settingsCancel) settingsCancel.focus();
+  }
+
+  function closeSettings() {
+    if (!settingsModal) return;
+    settingsModal.classList.remove('visible');
+    settingsModal.setAttribute('aria-hidden', 'true');
+    if (settingsBtn) settingsBtn.setAttribute('aria-expanded', 'false');
+  }
+
+if (settingsBtn) {
+  settingsBtn.setAttribute('aria-haspopup', 'dialog');
+  settingsBtn.setAttribute('aria-expanded', 'false');
+}
+document.addEventListener('click', function (e) {
+  var hit = e.composedPath().some(function (el) { return el && el.id === 'settings-toggle'; });
+  if (hit) {
+    settingsModal = document.getElementById('settings-modal');
+    settingsBtn = document.getElementById('settings-toggle');
+    settingsCancel = document.getElementById('settings-cancel');
+    openSettings();
+  }
+});
+  if (settingsCancel) settingsCancel.addEventListener('click', closeSettings);
+  if (settingsModal) {
+    settingsModal.addEventListener('click', function (e) {
+      if (e.target === settingsModal) closeSettings();
+    });
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && settingsModal && settingsModal.classList.contains('visible')) {
+      closeSettings();
+    }
+  });
+
+  // Mike's behavior rules: language, theme, and help CLOSE the modal
+  // (their own handlers still run — nothing is prevented or stopped here);
+  // profile does NOT close it, so its actions happen inside the modal.
+  ['lang-toggle', 'theme-toggle', 'help-toggle'].forEach(function (id) {
+    var btn = document.getElementById(id);
+    if (btn) btn.addEventListener('click', closeSettings);
   });
 })();
