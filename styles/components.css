@@ -947,6 +947,9 @@ input:focus {
   padding: 20px;
 }
 .modal-overlay.visible { display: flex !important; animation: fade-in 0.15s ease; }
+/* Account/profile modal opens from inside Settings, so it must stack above it */
+#role-modal { z-index: calc(var(--z-modal) + 10); }
+#cloud-login-modal { z-index: calc(var(--z-modal) + 20); }
 
 .modal-card {
   background: var(--bg-surface);
@@ -1657,9 +1660,73 @@ input:focus {
 #spreadsheet-container.spreadsheet-grid {
   border: 1px solid var(--border-color);
   border-radius: 12px;
-  overflow: hidden;
+  /* Grid rows scroll inside the container (desktop + mobile).
+     Was overflow:hidden with no flex sizing, so long decks could not scroll. */
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   background: var(--bg-surface);
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+#spreadsheet-container .header-cell {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+/* Password visibility toggle (markup + style; wiring in main.js) */
+.password-field {
+  position: relative;
+  display: block;
+}
+.password-field .ctrl-input {
+  width: 100%;
+  padding-right: 44px;
+  box-sizing: border-box;
+}
+.password-eye-btn {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-radius: 8px;
+}
+.password-eye-btn:hover { color: var(--text-primary); }
+.password-eye-btn .icon-eye-off { display: none; }
+.password-eye-btn[aria-pressed="true"] .icon-eye { display: none; }
+.password-eye-btn[aria-pressed="true"] .icon-eye-off { display: inline; }
+
+/* Settings modal */
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 20px 0;
+}
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-surface-2);
+}
+.settings-row-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
 }
 .cell { padding: 10px 12px; }
 .header-cell .header-label { font-size: 15px; font-weight: 600; }
