@@ -1,5 +1,5 @@
 // Bump CACHE when you want to force-refresh all cached files.
-var CACHE = 'vault-recall-v1.2.5';
+var CACHE = 'vault-recall-v1.2.9';
 var FILES = [
   './', 'index.html', 'manifest.json',
   'styles/components.css', 'styles/layout.css', 'styles/qbank.css',
@@ -17,7 +17,7 @@ var FILES = [
   'js/supabase-client.js', 'js/cloud-sync.js', 'js/consent.js',
   
   'banks/AI.csv', 'banks/Business_Disciplines.csv', 'banks/Electric_Utility.csv',
-  'banks/Cybersecurity.csv', 'banks/Prosci.csv', 'banks/PMP_2021.csv', 'banks/API_Vocab.csv',
+  'banks/Cybersecurity.csv', 'banks/Prosci.csv', 'banks/PMP_2021.csv',
 
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
   'icons/apple-touch-icon.png', 'icons/favicon-32.png', 'icons/favicon-16.png'
@@ -41,8 +41,9 @@ self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET') return;
 
   // Supabase API/auth requests: always go straight to network, never cache.
+  // No respondWith: let the browser handle it directly (also keeps test
+  // network mocks able to intercept these calls).
   if (e.request.url.indexOf('.supabase.co') !== -1) {
-    e.respondWith(fetch(e.request));
     return;
   }
 
